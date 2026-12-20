@@ -3,14 +3,30 @@ const cors = require('cors');
 const connectDB = require('./config/db');
 require('dotenv').config();
 
+
 const app = express();
 
-app.use(cors());
+//Midlleware
+const cookieParser = require('cookie-parser');
+app.use(cors({
+  origin: 'http://localhost:3000',
+  credentials: true
+}));
 app.use(express.json());
+app.use(cookieParser());
 
 app.get('/', (req, res) => {
     res.send('Accessibility Audit Platform API is running!');
 });
+
+
+//ROUTES
+const authRoutes = require('./routes/auth.route');
+
+app.use('/api/auth', authRoutes);
+
+
+
 
 const PORT = process.env.PORT || 5000;
 
