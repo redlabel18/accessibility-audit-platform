@@ -4,6 +4,10 @@ const User = require('../models/user.model');
 const protect = async (req, res, next) => {
   try {
     const token = req.cookies?.token;
+    // const token = req.cookies?.token;
+
+console.log('Incoming cookies:', req.cookies);
+console.log('Received token:', !!token);
 
     if (!token) {
       return res.status(401).json({
