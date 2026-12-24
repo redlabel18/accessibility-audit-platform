@@ -1,13 +1,14 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/user.model');
+const env = require('../config/env');
 
 const protect = async (req, res, next) => {
   try {
     const token = req.cookies?.token;
     // const token = req.cookies?.token;
 
-console.log('Incoming cookies:', req.cookies);
-console.log('Received token:', !!token);
+// console.log('Incoming cookies:', req.cookies);
+// console.log('Received token:', !!token);
 
     if (!token) {
       return res.status(401).json({
@@ -15,7 +16,7 @@ console.log('Received token:', !!token);
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, env.JWT_SECRET);
 
     const user = await User.findById(decoded.userId);
 
@@ -29,10 +30,15 @@ console.log('Received token:', !!token);
     next();
 
   } catch (error) {
-    return res.status(401).json({
-      message: 'Invalid or expired session.'
-    });
-  }
+    if (error.name === 'JsonWebTokenError' ||
+        error.name === 'TokenExpiredError') {
+      return res.status(401).json({
+        message: 'Invalid or expired session.'
+      });
+    }
+
+    next(error);
+}
 };
 
 module.exports = protect;
