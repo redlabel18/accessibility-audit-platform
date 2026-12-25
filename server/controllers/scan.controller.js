@@ -1,45 +1,45 @@
 
-const env = require('../config/env');
+// const env = require('../config/env');
 const Scan = require('../models/scan.model');
-const validateUrl = require('../utils/validateUrl');
+const { validateUrl } = require('../utils/validateUrl');
 const Finding = require('../models/findings.model');
 
-const processScanResults = require('../services/scanProcessor');
-const SCANNER_WORKER_URL = env.SCANNER_WORKER_URL;
-const SCANNER_WORKER_TOKEN = env.SCANNER_WORKER_TOKEN;
-const runScanInBackground = async (scanId, targetUrl) => {
-  try {
-    // Mark scan as running
-    await Scan.findByIdAndUpdate(scanId, {
-      status: 'running'
-    });
+// const processScanResults = require('../services/scanProcessor');
+// const SCANNER_WORKER_URL = env.SCANNER_WORKER_URL;
+// const SCANNER_WORKER_TOKEN = env.SCANNER_WORKER_TOKEN;
+// const runScanInBackground = async (scanId, targetUrl) => {
+//   try {
+//     // Mark scan as running
+//     await Scan.findByIdAndUpdate(scanId, {
+//       status: 'running'
+//     });
 
-    // Send URL to scanner worker
-    const response = await fetch(`${SCANNER_WORKER_URL}/internal/scan`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${SCANNER_WORKER_TOKEN}`
-      },
-      body: JSON.stringify({ url: targetUrl }),
-      signal: AbortSignal.timeout(120000)
-    });
+//     // Send URL to scanner worker
+//     const response = await fetch(`${SCANNER_WORKER_URL}/internal/scan`, {
+//       method: 'POST',
+//       headers: {
+//         'Content-Type': 'application/json',
+//         'Authorization': `Bearer ${SCANNER_WORKER_TOKEN}`
+//       },
+//       body: JSON.stringify({ url: targetUrl }),
+//       signal: AbortSignal.timeout(120000)
+//     });
 
-    const results = await response.json();
+//     const results = await response.json();
 
-    // Process successful or failed scanner results
-    await processScanResults(scanId, results);
+//     // Process successful or failed scanner results
+//     await processScanResults(scanId, results);
 
-  } catch (error) {
-    console.error('Background scan error:', error.message);
+//   } catch (error) {
+//     console.error('Background scan error:', error.message);
 
-    await Scan.findByIdAndUpdate(scanId, {
-      status: 'failed',
-      errorMessage: error.message,
-      scannedAt: new Date()
-    });
-  }
-};
+//     await Scan.findByIdAndUpdate(scanId, {
+//       status: 'failed',
+//       errorMessage: error.message,
+//       scannedAt: new Date()
+//     });
+//   }
+// };
 const createScan = async (req, res) => {
   try {
     const { url } = req.body;
@@ -58,7 +58,7 @@ const createScan = async (req, res) => {
       status: 'pending'
     });
 
-    runScanInBackground(scan._id, targetUrl);
+    // runScanInBackground(scan._id, targetUrl);
 
     return res.status(202).json({
       message: 'Scan request accepted',
