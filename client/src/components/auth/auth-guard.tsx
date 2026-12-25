@@ -11,12 +11,18 @@ interface AuthGuardProps {
 }
 
 export function AuthGuard({ children }: AuthGuardProps) {
-  const { isAuthenticated, isLoading, sessionExpired } = useAuth();
+  const { isAuthenticated, isLoading, sessionExpired, isSigningOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
     if (isLoading || isAuthenticated) return;
+
+    // Avoid appending ?next=<current> when the user explicitly signed out.
+    if (isSigningOut) {
+      router.replace("/login");
+      return;
+    }
 
     const search =
       typeof window !== "undefined" ? window.location.search : "";
@@ -30,7 +36,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
     }
 
     router.replace(`/login?${params.toString()}`);
-  }, [isAuthenticated, isLoading, pathname, router, sessionExpired]);
+  }, [isAuthenticated, isLoading, isSigningOut, pathname, router, sessionExpired]);
 
   if (isLoading) {
     return (

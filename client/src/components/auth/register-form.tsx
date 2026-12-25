@@ -73,11 +73,21 @@ export function RegisterForm() {
     register,
     handleSubmit,
     control,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
   });
+
+  // Clear stale state when navigating away under Next.js 16 <Activity> caching.
+  useEffect(() => {
+    return () => {
+      setServerError(null);
+      setShowPassword(false);
+      reset({ name: "", email: "", password: "", confirmPassword: "" });
+    };
+  }, [reset]);
 
   const passwordValue = useWatch({ control, name: "password" }) || "";
   const passwordBytes = new TextEncoder().encode(passwordValue).length;

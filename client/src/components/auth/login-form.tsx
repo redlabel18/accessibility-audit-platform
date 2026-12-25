@@ -62,11 +62,22 @@ export function LoginForm() {
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
+
+  // Clear stale credentials and error alerts when leaving /login (Next.js 16
+  // Cache Components can keep hidden route instances alive via <Activity>).
+  useEffect(() => {
+    return () => {
+      setServerError(null);
+      setShowPassword(false);
+      reset({ email: "", password: "" });
+    };
+  }, [reset]);
 
   useEffect(() => {
     if (!authLoading && isAuthenticated) {

@@ -28,6 +28,7 @@ export interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   sessionExpired: boolean;
+  isSigningOut: boolean;
   authError: string | null;
   login: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<RegisterResponse>;
@@ -42,6 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   // Track whether we had an active authenticated session so mid-session 401s
@@ -54,6 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       hadSessionRef.current = true;
       setUser(response.user);
       setSessionExpired(false);
+      setIsSigningOut(false);
       setAuthError(null);
       return response.user;
     } catch (error) {
@@ -118,6 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     hadSessionRef.current = true;
     setUser(response.user);
     setSessionExpired(false);
+    setIsSigningOut(false);
     return response.user;
   }, []);
 
@@ -135,6 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(async (): Promise<void> => {
+    setIsSigningOut(true);
     try {
       await logoutUser();
     } catch (error) {
@@ -161,6 +166,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isLoading,
       isAuthenticated: user !== null,
       sessionExpired,
+      isSigningOut,
       authError,
       login,
       register,
@@ -172,6 +178,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       isLoading,
       sessionExpired,
+      isSigningOut,
       authError,
       login,
       register,
