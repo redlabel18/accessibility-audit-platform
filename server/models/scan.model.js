@@ -1,29 +1,28 @@
-
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const scanSchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true
+      ref: "User",
+      required: true,
     },
 
     targetUrl: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
 
     pageTitle: {
       type: String,
-      default: ''
+      default: "",
     },
 
     status: {
       type: String,
-      enum: ['pending', 'running', 'completed', 'failed'],
-      default: 'pending'
+      enum: ["pending", "running", "completed", "failed"],
+      default: "pending",
     },
 
     summary: {
@@ -34,21 +33,42 @@ const scanSchema = new mongoose.Schema(
       moderate: { type: Number, default: 0 },
       minor: { type: Number, default: 0 },
       unknown: { type: Number, default: 0 },
-      incompleteCount: { type: Number, default: 0 }
+      incompleteCount: { type: Number, default: 0 },
     },
 
     scannedAt: {
-      type: Date
+      type: Date,
     },
 
     errorMessage: {
       type: String,
-      default: null
-    }
+      default: null,
+    },
+    attempts: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    nextAttemptAt: {
+      type: Date,
+      default: Date.now,
+    },
+
+    lockedAt: {
+      type: Date,
+      default: null,
+    },
+
+    lockExpiresAt: {
+      type: Date,
+      default: null,
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 scanSchema.index({ userId: 1, createdAt: -1 });
+scanSchema.index({ status: 1, nextAttemptAt: 1, createdAt: 1 });
 
-module.exports = mongoose.model('Scan', scanSchema);
+module.exports = mongoose.model("Scan", scanSchema);
