@@ -6,6 +6,9 @@ const apiInternalUrl = (
 ).replace(/\/$/, "");
 
 const nextConfig = {
+  allowedDevOrigins: [
+    "strand-glucose-half-marketplace.trycloudflare.com",
+  ],
   experimental: {
     agentFeedback: true,
   },
