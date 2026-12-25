@@ -1,7 +1,7 @@
 
 // const env = require('../config/env');
 const Scan = require('../models/scan.model');
-const { validateUrl } = require('../utils/validateUrl');
+const validateUrl = require('../utils/validateUrl');
 const Finding = require('../models/findings.model');
 
 // const processScanResults = require('../services/scanProcessor');
