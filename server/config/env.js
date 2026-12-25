@@ -20,4 +20,5 @@ module.exports = {
   SCANNER_WORKER_TOKEN: process.env.SCANNER_WORKER_TOKEN,
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:3000',
   NODE_ENV: process.env.NODE_ENV || 'development',
+  COOKIE_SECURE: process.env.COOKIE_SECURE === 'true' ? true : process.env.COOKIE_SECURE === 'false' ? false : (process.env.NODE_ENV || 'development') === 'production',
 };
