@@ -7,8 +7,8 @@ const apiInternalUrl = (
 
 const nextConfig = {
   allowedDevOrigins: [
-    "strand-glucose-half-marketplace.trycloudflare.com",
-  ],
+ "*.trycloudflare.com",
+     ],
   experimental: {
     agentFeedback: true,
   },
