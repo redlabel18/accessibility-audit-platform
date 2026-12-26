@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const connectDB = require('./config/db');
 const cookieParser = require('cookie-parser');
 const env = require('./config/env');
@@ -8,13 +9,26 @@ const startScanQueue = require('./services/scanQueue');
 
 const app = express();
 
-//Midlleware
+app.disable('x-powered-by');
+if (env.TRUST_PROXY !== false) {
+  app.set('trust proxy', env.TRUST_PROXY);
+}
+
+// Security headers (CSP disabled on JSON API so it does not interfere with the Next.js frontend).
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    hsts: env.COOKIE_SECURE,
+  })
+);
+
+// Middleware
 app.use(cookieParser());
 app.use(cors({
   origin: env.CLIENT_URL,
   credentials: true
 }));
-app.use(express.json());
+app.use(express.json({ limit: env.JSON_BODY_LIMIT }));
 
 app.get('/', (req, res) => {
     res.send('Accessibility Audit Platform API is running!');
@@ -42,9 +56,23 @@ app.use((req, res) => {
 });
 // GLOBAL ERROR HANDLER
 app.use((err, req, res, next) => {
+    if (err?.type === 'entity.parse.failed') {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid JSON request body'
+        });
+    }
+
+    if (err?.type === 'entity.too.large') {
+        return res.status(413).json({
+            success: false,
+            message: 'Request body is too large'
+        });
+    }
+
     console.error(err);
 
-    res.status(err.status || 500).json({
+    return res.status(err.status || 500).json({
         success: false,
         message: err.status
             ? err.message

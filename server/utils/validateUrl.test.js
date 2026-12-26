@@ -111,8 +111,21 @@ test('rejects URLs when any resolved address is 168.63.129.16 or 64:ff9b::a83f:8
 });
 
 test('rejects disallowed schemes, credentials, and internal hostnames', async () => {
+  await assert.rejects(() => validateUrl(''), /non-empty string/);
+  await assert.rejects(() => validateUrl('   '), /non-empty string/);
+  await assert.rejects(() => validateUrl(null), /non-empty string/);
+  await assert.rejects(() => validateUrl({ url: 'https://example.com' }), /non-empty string/);
   await assert.rejects(() => validateUrl('ftp://example.com'), /Only HTTP and HTTPS/);
   await assert.rejects(() => validateUrl('https://user:pass@example.com'), /credentials/);
   await assert.rejects(() => validateUrl('http://localhost:5000'), /Private or internal URLs/);
+  await assert.rejects(() => validateUrl('http://localhost./'), /Private or internal URLs/);
+  await assert.rejects(() => validateUrl('http://localhost.../'), /Private or internal URLs/);
+  await assert.rejects(() => validateUrl('http://sub.localhost./'), /Private or internal URLs/);
+  await assert.rejects(() => validateUrl('http://service.local./'), /Private or internal URLs/);
   await assert.rejects(() => validateUrl('http://service.internal'), /Private or internal URLs/);
+  await assert.rejects(() => validateUrl('http://service.internal./'), /Private or internal URLs/);
+  await assert.rejects(() => validateUrl('http://168.63.129.16/'), /Private or internal IP/);
+  await assert.rejects(() => validateUrl('http://[64:ff9b::a83f:8110]/'), /Private or internal IP/);
+  await assert.rejects(() => validateUrl('http://[64:ff9b::127.0.0.1]/'), /Private or internal IP/);
+  await assert.rejects(() => validateUrl('http://[::1]/'), /Private or internal IP/);
 });

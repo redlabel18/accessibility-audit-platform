@@ -9,9 +9,13 @@ const {
 } = require('../controllers/auth.controller');
 
 const protect = require('../middleware/auth.middleware');
+const {
+  loginRateLimiter,
+  registerRateLimiter,
+} = require('../middleware/rateLimit.middleware');
 
-router.post('/register', register);
-router.post('/login', login);
+router.post('/register', registerRateLimiter, register);
+router.post('/login', loginRateLimiter, login);
 router.get('/me', protect, getMe);
 router.post('/logout', protect, logout);
 

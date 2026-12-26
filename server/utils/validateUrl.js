@@ -1,4 +1,5 @@
 const dns = require('dns').promises;
+const net = require('node:net');
 const ipaddr = require('ipaddr.js');
 
 // Cloud platform / metadata IPv4 addresses that ipaddr.js classifies as unicast.
@@ -36,10 +37,14 @@ const isPublicAddress = (address) => {
 };
 
 const validateUrl = async (value) => {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error('Website URL must be a non-empty string');
+  }
+
   let url;
 
   try {
-    url = new URL(value);
+    url = new URL(value.trim());
   } catch {
     throw new Error('Invalid URL');
   }
@@ -52,15 +57,28 @@ const validateUrl = async (value) => {
     throw new Error('URLs containing credentials are not allowed');
   }
 
-  const hostname = url.hostname.toLowerCase();
+  const hostname = url.hostname
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.+$/, '');
 
   if (
+    !hostname ||
     hostname === 'localhost' ||
     hostname.endsWith('.localhost') ||
     hostname.endsWith('.local') ||
     hostname.endsWith('.internal')
   ) {
     throw new Error('Private or internal URLs are not allowed');
+  }
+
+  // Validate literal IPv4 and IPv6 addresses directly without DNS lookup.
+  if (net.isIP(hostname)) {
+    if (!isPublicAddress(hostname)) {
+      throw new Error('Private or internal IP addresses are not allowed');
+    }
+
+    return url.toString();
   }
 
   const addresses = await dns.lookup(hostname, { all: true });

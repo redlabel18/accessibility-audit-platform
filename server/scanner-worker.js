@@ -7,6 +7,7 @@ const { validateUrl } = require("./services/scanner/urlValidator");
 
 const app = express();
 
+app.disable("x-powered-by");
 app.use(express.json({ limit: "10kb" }));
 
 const PORT = Number(process.env.PORT || 5100);

@@ -1,5 +1,5 @@
 
-// const env = require('../config/env');
+const mongoose = require('mongoose');
 const Scan = require('../models/scan.model');
 const validateUrl = require('../utils/validateUrl');
 const Finding = require('../models/findings.model');
@@ -42,23 +42,27 @@ const Finding = require('../models/findings.model');
 // };
 const createScan = async (req, res) => {
   try {
-    const { url } = req.body;
-
-    if (!url) {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
       return res.status(400).json({
-        message: 'Website URL is required'
+        message: 'Website URL must be a non-empty string'
       });
     }
 
-    const targetUrl = await validateUrl(url);
+    const { url } = req.body;
+
+    if (typeof url !== 'string' || !url.trim()) {
+      return res.status(400).json({
+        message: 'Website URL must be a non-empty string'
+      });
+    }
+
+    const targetUrl = await validateUrl(url.trim());
 
     const scan = await Scan.create({
       userId: req.user._id,
       targetUrl,
       status: 'pending'
     });
-
-    // runScanInBackground(scan._id, targetUrl);
 
     return res.status(202).json({
       message: 'Scan request accepted',
@@ -100,6 +104,12 @@ const getScanById = async (req, res) => {
   try {
     const { id } = req.params;
 
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        message: 'Invalid scan ID'
+      });
+    }
+
     const scan = await Scan.findOne({
       _id: id,
       userId: req.user._id
@@ -117,6 +127,12 @@ const getScanById = async (req, res) => {
     });
 
   } catch (error) {
+    if (error?.name === 'CastError') {
+      return res.status(400).json({
+        message: 'Invalid scan ID'
+      });
+    }
+
     return res.status(500).json({
       message: 'Failed to fetch scan'
     });
@@ -126,6 +142,12 @@ const getScanById = async (req, res) => {
 const getScanFindings = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        message: 'Invalid scan ID'
+      });
+    }
 
     // Check whether scan exists and belongs to logged-in user
     const scan = await Scan.findOne({
@@ -150,6 +172,12 @@ const getScanFindings = async (req, res) => {
     });
 
   } catch (error) {
+    if (error?.name === 'CastError') {
+      return res.status(400).json({
+        message: 'Invalid scan ID'
+      });
+    }
+
     return res.status(500).json({
       message: 'Failed to fetch findings'
     });
