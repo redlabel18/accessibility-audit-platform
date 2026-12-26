@@ -111,7 +111,7 @@ flowchart LR
 
 **Network isolation (`docker-compose.yml`)**:
 - `accessibility-app-net`: Bridges host-exposed API (`127.0.0.1:5000:5000`).
-- `accessibility-scanner-net` (`172.30.0.0/24`, `internal: true`): Connects `api`, `scanner` (`172.30.0.3`), and `egress-proxy` (`172.30.0.2`). The scanner has **no direct internet access**.
+- `accessibility-scanner-net` (`172.30.0.0/24`, `internal: true`): Connects `api`, `scanner` (`172.30.0.3`), and `egress-proxy` (`172.30.0.4`). The scanner has **no direct internet access**.
 - `accessibility-proxy-egress` (`172.31.0.0/24`): Allows only `egress-proxy` (`172.31.0.2`) to reach public websites.
 
 ---
@@ -443,7 +443,7 @@ Protected routes require the HTTP-only `token` cookie set by `POST /api/auth/log
   - Allows only `http:` and `https:` protocols.
   - Rejects URLs containing embedded usernames or passwords.
   - Blocks `localhost`, `*.localhost`, `*.local`, and `*.internal`.
-  - Resolves DNS records (`dns.lookup(..., { all: true })`) and ensures every IP is globally routable (`unicast` via `ipaddr.js`).
+  - Resolves DNS records (`dns.lookup(..., { all: true })`) and ensures every IP is either globally routable (`unicast` via `ipaddr.js`, explicitly excluding `168.63.129.16`) or within the well-known NAT64 prefix `64:ff9b::/96` with a non-blocked `unicast` embedded IPv4 address (also rejecting `64:ff9b::a83f:8110`).
 - **Browser-Level Request Interception (`server/services/scanner/browser.js`)**:
   - Blocks service workers inside Playwright contexts.
   - Intercepts requests via `context.route("**/*", ...)` and aborts unsafe destinations.
@@ -453,7 +453,8 @@ Protected routes require the HTTP-only `token` cookie set by `POST /api/auth/log
   - Allows requests only from the scanner container IP (`172.30.0.3/32`), then applies `http_access deny all`.
   - Blocks explicitly listed destination domains (`blocked_domains`): `localhost`, `.local`, and `.internal`. *(Note: `.localhost` is rejected by application-level URL validators, not explicitly listed in `squid.conf`.)*
   - Blocks **16 explicitly listed IPv4 prefixes** (`blocked_dst`): `168.63.129.16/32`, `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24`, `192.88.99.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `224.0.0.0/4`, and `240.0.0.0/4`.
-  - Blocks **11 explicitly listed IPv6 prefixes** (`blocked_ipv6`): `::/128`, `::1/128`, `::ffff:0:0/96`, `64:ff9b::/96`, `64:ff9b:1::/48`, `100::/64`, `2001:db8::/32`, `2002::/16`, `fc00::/7`, `fe80::/10`, and `ff00::/8`. *(Other special-use IPv6 prefixes—such as Teredo `2001::/32` or deprecated site-local `fec0::/10`—are not explicitly listed in `squid.conf`.)*
+  - Blocks **9 explicitly listed IPv6 prefixes** (`blocked_ipv6`): `::/128`, `::1/128`, `64:ff9b:1::/48`, `100::/64`, `2001:db8::/32`, `2002::/16`, `fc00::/7`, `fe80::/10`, and `ff00::/8`. *(Other special-use IPv6 prefixes—such as Teredo `2001::/32` or deprecated site-local `fec0::/10`—are not explicitly listed in `squid.conf`.)*
+  - Blocks **16 restricted IPv4 prefixes embedded in well-known NAT64 `64:ff9b::/96`** (`blocked_nat64`): `64:ff9b::a83f:8110/128`, `64:ff9b::/104`, `64:ff9b::a00:0/104`, `64:ff9b::6440:0/106`, `64:ff9b::7f00:0/104`, `64:ff9b::a9fe:0/112`, `64:ff9b::ac10:0/108`, `64:ff9b::c000:0/120`, `64:ff9b::c000:200/120`, `64:ff9b::c058:6300/120`, `64:ff9b::c0a8:0/112`, `64:ff9b::c612:0/111`, `64:ff9b::c633:6400/120`, `64:ff9b::cb00:7100/120`, `64:ff9b::e000:0/100`, and `64:ff9b::f000:0/100`. This matches `blocked_dst` 1-to-1 while allowing DNS64-synthesized addresses for public unicast IPv4 destinations. *(Local-use NAT64 `64:ff9b:1::/48` remains blocked.)*
   - Disables proxy caching (`cache deny all`).
 - **Hardened Scanner Container (`docker-compose.yml`, `docker/scanner/Dockerfile`)**:
   - Runs as non-root `scanner` user on an `internal: true` Docker network.
