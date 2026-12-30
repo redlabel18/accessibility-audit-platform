@@ -4,6 +4,16 @@ A full-stack web accessibility auditing platform powered by **Next.js**, **Expre
 
 ---
 
+## Live Demo
+
+- **Frontend (Cloudflare Workers):** [https://a11ypulse.redlabel182004.workers.dev](https://a11ypulse.redlabel182004.workers.dev)
+- **Backend API (Render):** [https://accessibility-audit-platform-oba8.onrender.com](https://accessibility-audit-platform-oba8.onrender.com)
+- **Source Repository:** [https://github.com/redlabel18/accessibility-audit-platform](https://github.com/redlabel18/accessibility-audit-platform)
+
+> **Free-tier notice:** This demo runs on free-tier hosting (Cloudflare Workers Free, Render Free, and MongoDB Atlas M0) for project demonstration purposes and does not provide production-grade availability, SLA, or security guarantees. The Render Free backend may sleep after periods of inactivity, so the first request after idle time can experience a cold start delay.
+
+---
+
 ## Project Overview
 
 Many websites ship accessibility barriers—missing landmarks, unlabeled controls, invalid semantics, or structural defects—that exclude users relying on assistive technologies. Manual checks are slow and easy to miss, while running an automated headless browser directly inside a public web API exposes the server to Server-Side Request Forgery (SSRF) and resource-exhaustion risks.
@@ -113,6 +123,38 @@ flowchart LR
 - `accessibility-app-net`: Bridges host-exposed API (`127.0.0.1:5000:5000`).
 - `accessibility-scanner-net` (`172.30.0.0/24`, `internal: true`): Connects `api`, `scanner` (`172.30.0.3`), and `egress-proxy` (`172.30.0.4`). The scanner has **no direct internet access**.
 - `accessibility-proxy-egress` (`172.31.0.0/24`): Allows only `egress-proxy` (`172.31.0.2`) to reach public websites.
+
+---
+
+## Deployment Architecture
+
+The hosted demo splits the web application, API server, and database across free-tier cloud services:
+
+```mermaid
+flowchart LR
+    Browser["User Browser"]
+    Worker["Next.js Frontend<br/>(Cloudflare Workers – Free)"]
+    Render["Express.js Backend API<br/>(Render – Free)"]
+    Atlas[("MongoDB Atlas M0<br/>(Users, Scans, Findings)")]
+
+    Browser -->|"HTTPS"| Worker
+    Worker -->|"Same-origin /api/* rewrite"| Render
+    Render -->|"Mongoose ODM"| Atlas
+```
+
+- **Frontend (Cloudflare Workers):** Serves the Next.js application built with OpenNext (`@opennextjs/cloudflare`) and Wrangler at [https://a11ypulse.redlabel182004.workers.dev](https://a11ypulse.redlabel182004.workers.dev). Same-origin `/api/*` rewrites forward API traffic to the backend.
+- **Backend (Render):** Hosts the Express.js REST API at [https://accessibility-audit-platform-oba8.onrender.com](https://accessibility-audit-platform-oba8.onrender.com). Because this service uses the Render Free tier, it may spin down after inactivity and experience a cold start delay on the next incoming request.
+- **Database (MongoDB Atlas M0):** Provides managed cloud MongoDB storage for user accounts, scan records, and accessibility findings.
+- **Isolated Scanner:** The full Playwright + axe-core + Squid egress proxy scanning stack is defined for local execution via Docker Compose (see [System Architecture](#system-architecture) and [Running the Application](#running-the-application)).
+
+> This deployment is intended for demonstration and learning rather than production-grade uptime or security guarantees.
+
+### Deployment Technologies
+
+- **Cloudflare Workers (Free)** — serverless edge hosting for the Next.js frontend
+- **OpenNext (`@opennextjs/cloudflare`) & Wrangler** — Cloudflare Workers adapter, bundler, and deployment CLI
+- **Render (Free)** — web service hosting for the Express.js backend API
+- **MongoDB Atlas M0** — free-tier managed MongoDB database
 
 ---
 
