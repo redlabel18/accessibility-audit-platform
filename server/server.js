@@ -88,9 +88,13 @@ const startServer = async () => {
     try {
         await connectDB();
 
-        await startScanQueue();
+        if (env.SCAN_QUEUE_ENABLED) {
+            await startScanQueue();
+        } else {
+            console.log('Scan queue disabled (SCAN_QUEUE_ENABLED=false)');
+        }
 
-        app.listen(PORT, () => {
+        app.listen(PORT, '0.0.0.0', () => {
             console.log(`Server running on port ${PORT}`);
         });
     } catch (error) {
